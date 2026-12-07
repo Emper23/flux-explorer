@@ -5,6 +5,9 @@ mod persistence;
 mod native_clipboard;
 mod transfers;
 mod time_utils;
+#[cfg(windows)]
+mod folder_default;
+mod folder_launch;
 pub mod icons;
 pub mod organizer;
 pub mod rules;
@@ -317,11 +320,37 @@ async fn stop_watcher(app: tauri::AppHandle) -> Result<WatcherStatus, String> {
 }
 
 pub fn run() {
+    #[cfg(windows)]
+    if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("--restore-folder-default")) {
+        match folder_default::restore_on_uninstall() {
+            Ok(()) => std::process::exit(0),
+            Err(e) => { eprintln!("{e}"); std::process::exit(1); }
+        }
+    }
     let paths = AppPaths::init();
+    let mut args = std::env::args_os().skip(1);
+    let folder = match args.next() {
+        Some(flag) if flag == "--open-folder" => {
+            let validated = args.next().and_then(|p| folder_launch::validate(Path::new(&p)));
+            if validated.is_none() || args.next().is_some() {
+                eprintln!("Invalid folder launch argument");
+                std::process::exit(2);
+            }
+            validated
+        }
+        _ => None,
+    };
+    if let Some(ref folder) = folder {
+        if let Err(error) = folder_launch::enqueue(&paths.history_file.with_file_name("folder-requests"), folder) {
+            eprintln!("Cannot deliver folder request: {error}");
+            std::process::exit(3);
+        }
+    }
     let lock_path = paths.history_file.with_file_name("instance.lock");
     let _instance_lock = match persistence::acquire_instance_lock(&lock_path) {
         Ok(lock) => lock,
         Err(error) => {
+            if folder.is_some() { return; }
             eprintln!("{error}");
             #[cfg(windows)]
             unsafe {
@@ -364,6 +393,11 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             get_explorer_overview,
+            folder_launch::take_folder_requests,
+            #[cfg(windows)]
+            folder_default::folder_default_status,
+            #[cfg(windows)]
+            folder_default::set_folder_default,
             pin_folder_cmd,
             unpin_folder_cmd,
             get_icons_batch,

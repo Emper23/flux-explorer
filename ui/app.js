@@ -1862,7 +1862,10 @@
       <label class="settings-row"><span>Windows title bar (restart required)</span><input id="settingsNativeTitle" type="checkbox"></label>
       <p class="settings-hint">Uses standard Windows window controls after restarting Flux Explorer. Windows 11 manages Snap Layout.</p>
       <p class="settings-hint">Session restore stores up to 32 folder paths locally in this Windows profile. Turning it off removes the saved session. UNC paths are not restored.</p>
-      <div class="settings-about">Flux Explorer · v0.8.0 · Rust + Tauri</div>`;
+      <div class="settings-section-title">Windows integration</div>
+      <div class="settings-row"><span>Default folder manager</span><button class="cmd-btn" id="settingsFolderDefault" type="button" disabled>Checking…</button></div>
+      <p class="settings-hint" id="folderDefaultHint">Optional folder and drive integration. Requires the installed app. Does not replace the Windows desktop shell.</p>
+      <div class="settings-about">Flux Explorer · v0.8.1 · Rust + Tauri</div>`;
     footer.innerHTML = '<button class="cmd-btn" id="settingsCancel" type="button">Cancel</button><button class="btn-solid" id="settingsSave" type="button">Save</button>';
     const selectOption = (name, value) => {
       const input = body.querySelector('input[name="' + name + '"][value="' + value + '"]');
@@ -1875,6 +1878,37 @@
     document.getElementById("settingsDetails").checked = detailsOpen;
     document.getElementById("settingsRestore").checked = preferences.restoreTabs;
     document.getElementById("settingsNativeTitle").checked = preferences.nativeTitleBar;
+    const folderButton = document.getElementById("settingsFolderDefault");
+    const folderHint = document.getElementById("folderDefaultHint");
+    async function refreshFolderDefault() {
+      try {
+        const state = await invoke("folder_default_status");
+        if (!folderButton.isConnected) return;
+        const restoring = state.enabled || state.partial;
+        folderButton.textContent = restoring ? "Restore Windows default" : "Set as default";
+        folderButton.disabled = !restoring && !state.installed;
+        folderHint.textContent = restoring
+          ? "Flux Explorer owns a folder association. Restore it before moving or deleting the app."
+          : state.installed ? "Opt in to opening normal folders and drives with Flux. Win+E and direct Explorer calls may still use Windows Explorer."
+          : "Install Flux Explorer using its installer to enable this feature.";
+        folderButton.onclick = async () => {
+          if (folderButton.disabled) return;
+          if (!restoring && !window.confirm("Use Flux Explorer to open normal folders and drives for your Windows account? You can restore the previous Windows behavior here.")) return;
+          folderButton.disabled = true;
+          try {
+            await invoke("set_folder_default", {enabled: !restoring});
+            showToast(restoring ? "Windows folder default restored" : "Flux Explorer folder default enabled");
+          } catch (err) { showToast(String(err), true); }
+          await refreshFolderDefault();
+        };
+      } catch (err) {
+        if (folderButton.isConnected) {
+          folderButton.textContent = "Unavailable";
+          folderHint.textContent = String(err);
+        }
+      }
+    }
+    refreshFolderDefault();
     document.getElementById("settingsCancel").onclick = closeModal;
     document.getElementById("settingsSave").onclick = (event) => {
       const button = event.currentTarget;
@@ -2721,6 +2755,23 @@
     }
   });
 
+  let folderRequestBusy = false;
+  async function pollFolderRequests() {
+    if (folderRequestBusy || transferRunning || pasteBusy || !modalBackdrop.classList.contains("hidden")) return;
+    folderRequestBusy = true;
+    try {
+      const requests = await invoke("take_folder_requests");
+      for (const folder of requests) {
+        if (typeof folder !== "string") continue;
+        const existing = tabs.find(t => t.path.toLowerCase() === folder.toLowerCase());
+        if (existing) { activeTabId = existing.id; await loadActiveTab(); }
+        else if (tabs.length === 1 && activeTab()?.path === HOME_PATH) { await navigateTo(folder); }
+        else { createTab(folder, true); }
+      }
+    } catch (err) { console.warn("Folder launch request failed", err); }
+    finally { folderRequestBusy = false; }
+  }
+
   // Boot
   window.addEventListener("DOMContentLoaded", async () => {
     try { initWindowChrome(); } catch (err) { showToast(String(err), true); }
@@ -2729,6 +2780,8 @@
       systemOverview = await invoke("get_explorer_overview");
       renderSidebar();
       restoreTabsAtBoot();
+      await pollFolderRequests();
+      setInterval(pollFolderRequests, 1500);
     } catch (err) {
       showToast(String(err), true);
     }

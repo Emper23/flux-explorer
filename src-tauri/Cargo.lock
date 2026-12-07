@@ -3394,6 +3394,7 @@ dependencies = [
  "tauri-build",
  "trash",
  "windows",
+ "winreg",
 ]
 
 [[package]]

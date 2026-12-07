@@ -65,6 +65,10 @@ Flux Explorer เป็นแอปจัดการไฟล์บน Windows 
 | เปลี่ยนชื่อรายการที่เลือก | `F2` |
 | ย้ายรายการที่เลือกลงถังขยะ | `Delete` |
 
+## Windows folder integration (0.8.1 development)
+
+Available in the installed v0.8.1 build, not in the published v0.8.0 download. Open Settings → Windows integration → Set as default and confirm. This opt-in per-user registration handles normal filesystem folder and drive verbs where Windows honors them. To undo, select Restore Windows default before uninstalling or moving the installed application. The installer includes an uninstall restoration hook. Existing user-level defaults are not overwritten; virtual folders, UNC launch arguments, Win+E, and explicit calls to Windows Explorer are not guaranteed to open Flux. The Windows desktop shell and file-type associations are not replaced. Registry changes have been tested in disposable keys; live shell dispatch and actual install/uninstall still require verification.
+
 ## File operations (0.6.0)
 
 - Settings ใช้ปุ่มแบ่งกลุ่มแทน Dropdown เดิม และสวิตช์ที่รองรับคีย์บอร์ด

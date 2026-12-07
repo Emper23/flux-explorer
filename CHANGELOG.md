@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.1 — Optional Windows folder integration
+
+- Add an opt-in default verb for normal filesystem folders and drives, available only from an installed copy of Flux Explorer.
+- Preserve existing user-level folder defaults; restore only associations owned by the installed app. Add an NSIS pre-uninstall restoration hook.
+- Accept validated local folder paths on launch and forward new folder requests to the existing instance.
+- Does not replace the desktop shell, Win+E, virtual shell folders or file type associations. Network/UNC launch paths are not supported.
+
 ## 0.8.0 — Release hardening
 
 - Resolve the system time zone once per folder listing, search, duplicate scan and detail inspection rather than once per file.

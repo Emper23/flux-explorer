@@ -44,9 +44,9 @@ function nativeTopInset(pid) {
   assert.ok(Number.isFinite(result));
   return result;
 }
-async function launch(profile){
+async function launch(profile,args=[]){
   const port=await freePort();
-  const proc=spawn(exe,[],{env:{...process.env,FLUX_TEST_PROFILE:path.dirname(profile),WEBVIEW2_USER_DATA_FOLDER:profile,WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:"--remote-debugging-address=127.0.0.1 --remote-debugging-port="+port},stdio:"ignore"});
+  const proc=spawn(exe,args,{env:{...process.env,FLUX_TEST_PROFILE:path.dirname(profile),WEBVIEW2_USER_DATA_FOLDER:profile,WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:"--remote-debugging-address=127.0.0.1 --remote-debugging-port="+port},stdio:"ignore"});
   let socket;
   try {
     const target=await waitFor(async()=>{
@@ -73,6 +73,52 @@ async function launch(profile){
   fs.writeFileSync(path.join(b,"second.txt"),"second folder");
   let app,ownedSequence=null;
   try {
+    if(process.argv.includes("--installed-default")){
+      // Explicit opt-in integration test: temporarily changes the real HKCU folder default.
+      const verify=execFileSync("powershell.exe",["-NoProfile","-NonInteractive","-Command","$ErrorActionPreference='Stop'; foreach($c in 'Directory','Drive'){$k='HKCU:\\Software\\Classes\\'+$c+'\\shell'; if(Test-Path $k){if((Get-Item $k).GetValueNames() -contains '' -or (Test-Path (Join-Path $k 'FluxExplorer.OpenFolder'))){throw 'Existing folder association'}}}; 'clean'"],{encoding:"utf8",timeout:10000}).trim();
+      assert.equal(verify,"clean");
+      app=await launch(profile);
+      await waitFor(()=>app.evaluate("document.querySelector('.tab-item.active') && document.getElementById('statusCounts').textContent.includes('drives')"),"installed home");
+      const before=await app.invoke("folder_default_status");
+      assert.equal(before.installed,true);
+      assert.equal(before.enabled,false);
+      assert.equal(before.partial,false);
+      try {
+        const enabled=await app.invoke("set_folder_default",{enabled:true});
+        assert.equal(enabled.enabled,true);
+        console.log("PASS installed app registered folder defaults");
+        const folder=path.join(root,"Shell folder with spaces");
+        fs.mkdirSync(folder);fs.writeFileSync(path.join(folder,"shell-test.txt"),"fixture");
+        execFileSync("powershell.exe",["-NoProfile","-NonInteractive","-Command","$ErrorActionPreference='Stop'; Start-Process -FilePath '"+folder.replace(/'/g,"''")+"'"],{timeout:10000,stdio:"ignore"});
+        await waitFor(()=>app.evaluate("document.querySelector('.tab-item.active .tab-title')?.textContent==='Shell folder with spaces' && document.getElementById('statusCounts').textContent==='1 items'"),"real Windows shell folder dispatch",12000);
+        console.log("PASS Windows shell opened folder in existing Flux window");
+      }finally{
+        const restored=await app.invoke("set_folder_default",{enabled:false});
+        assert.equal(restored.enabled,false);assert.equal(restored.partial,false);
+        console.log("PASS restored Windows folder default");
+      }
+      await app.close();app=null;
+      return;
+    }
+    if(process.argv.includes("--folder-launch")){
+      // Only isolated test builds are allowed for this launch regression.
+      app=await launch(profile,["--open-folder",a]);
+      await waitFor(()=>app.evaluate("document.querySelector('.tab-item.active .tab-title')?.textContent==='A' && document.getElementById('statusCounts').textContent==='2 items'"),"cold folder launch");
+      console.log("PASS cold command-line folder launch");
+      const child=spawn(exe,["--open-folder",b],{env:{...process.env,FLUX_TEST_PROFILE:root},stdio:"ignore"});
+      await waitFor(()=>child.exitCode!==null,"secondary launch exit");
+      assert.equal(child.exitCode,0);
+      await waitFor(()=>app.evaluate("document.querySelector('.tab-item.active .tab-title')?.textContent==='B' && document.getElementById('statusCounts').textContent==='1 items'"),"warm folder launch");
+      assert.equal(await app.evaluate("document.querySelectorAll('.tab-item').length"),2);
+      console.log("PASS second launch forwarded into existing window and preserved first tab");
+      await app.evaluate("document.getElementById('btnSettings').click()");
+      await waitFor(()=>app.evaluate("document.getElementById('settingsFolderDefault')?.textContent==='Set as default'"),"folder integration settings");
+      assert.equal(await app.evaluate("document.getElementById('settingsFolderDefault').disabled"),true);
+      await assert.rejects(()=>app.invoke("set_folder_default",{enabled:true}));
+      console.log("PASS portable/test app cannot change actual Windows default");
+      await app.close();app=null;
+      return;
+    }
     app=await launch(profile);
     let ev=app.evaluate;
     const click=id=>ev("document.getElementById("+JSON.stringify(id)+").click()");
