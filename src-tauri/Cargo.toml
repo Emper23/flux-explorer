@@ -1,0 +1,48 @@
+[package]
+name = "tidy-vault"
+version = "0.1.0"
+description = "Lightweight auto file organizer and fast SHA-256 duplicate finder"
+authors = ["ProjectOpenSource"]
+license = "MIT"
+edition = "2021"
+
+[lib]
+name = "tidy_vault_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[features]
+isolated-test-profile = []
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["custom-protocol"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+trash = "5"
+dirs = "5"
+jiff = "0.2.46"
+png = "0.18"
+base64 = "0.23"
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = [
+  "Win32_Foundation",
+  "Win32_Graphics_Gdi",
+  "Win32_Storage_FileSystem",
+  "Win32_System_Com",
+  "Win32_System_DataExchange",
+  "Win32_System_Memory",
+  "Win32_UI_Controls",
+  "Win32_UI_Shell",
+  "Win32_UI_WindowsAndMessaging",
+] }
+
+[profile.release]
+panic = "abort"
+codegen-units = 1
+lto = true
+opt-level = "s"
+strip = true

@@ -1,0 +1,27 @@
+# Rust / Cargo
+/src-tauri/target/
+/src-tauri/gen/
+**/*.rs.bk
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Local-only assets and test outputs
+/src-tauri/icons/previous-icons/
+*.log
+*.dmp
+*.pdb
+*.tmp
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+**/node_modules/
+**/coverage/
+**/test-results/

@@ -1,0 +1,42 @@
+name: Windows CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Rust
+        run: rustup toolchain install stable-x86_64-pc-windows-msvc --profile minimal
+      - name: JavaScript syntax
+        run: node --check ui/app.js
+      - name: UI regressions
+        run: node tests/ui-regression.cjs
+      - name: Virtual scrolling and cache regressions
+        run: node tests/performance.cjs
+      - name: Rust tests
+        working-directory: src-tauri
+        run: cargo test --locked --lib
+      - name: Release compilation
+        working-directory: src-tauri
+        run: cargo build --release --locked
+  dependency-audit:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Rust
+        run: rustup toolchain install stable-x86_64-pc-windows-msvc --profile minimal
+      - name: Install audit tool
+        run: cargo install cargo-audit --locked
+      - name: Check RustSec advisories
+        working-directory: src-tauri
+        run: cargo audit

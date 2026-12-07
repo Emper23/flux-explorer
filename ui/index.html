@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Flux Explorer</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="explorer-window">
+    <!-- 1. Top Tab Strip (Windows 11 Explorer Style) -->
+    <div class="tab-strip" data-tauri-drag-region>
+      <div class="tabs-scroll" id="tabsContainer"></div>
+      <button class="new-tab-btn" id="newTabBtn" type="button" title="เปิดแท็บใหม่ (Ctrl+T)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+          <path d="M12 5v14M5 12h14"/>
+        </svg>
+      </button>
+      <div class="titlebar-drag" data-tauri-drag-region></div>
+      <div class="window-controls" role="group" aria-label="Window controls">
+        <button class="caption-btn" id="windowMinimize" type="button" title="ย่อหน้าต่าง" aria-label="Minimize">
+          <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 6h10"/></svg>
+        </button>
+        <button class="caption-btn" id="windowMaximize" type="button" title="ขยายหน้าต่าง" aria-label="Maximize">
+          <svg viewBox="0 0 12 12" aria-hidden="true"><rect class="maximize-symbol" x="1.5" y="1.5" width="9" height="9"/><path class="restore-symbol" d="M4 3V1.5h6.5V8H9M1.5 4H8v6.5H1.5Z"/></svg>
+        </button>
+        <button class="caption-btn caption-close" id="windowClose" type="button" title="ปิดหน้าต่าง" aria-label="Close">
+          <svg viewBox="0 0 12 12" aria-hidden="true"><path d="m1.5 1.5 9 9m0-9-9 9"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- 2. Navigation & Breadcrumb Address Bar -->
+    <div class="nav-bar">
+      <div class="nav-buttons">
+        <button class="icon-btn" id="btnBack" type="button" title="ย้อนกลับ (Alt+Left)" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <path d="M19 12H5M11 18l-6-6 6-6"/>
+          </svg>
+        </button>
+        <button class="icon-btn" id="btnForward" type="button" title="ไปข้างหน้า (Alt+Right)" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <path d="M5 12h14M13 6l6 6-6 6"/>
+          </svg>
+        </button>
+        <button class="icon-btn" id="btnUp" type="button" title="ขึ้นไปโฟลเดอร์แม่ (Alt+Up)" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <path d="M12 19V5M6 11l6-6 6 6"/>
+          </svg>
+        </button>
+        <button class="icon-btn" id="btnRefresh" type="button" title="รีเฟรช (F5)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/>
+            <path d="M21 3v5h-5"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Breadcrumb / Path Input Box -->
+      <div class="address-box" id="addressBox">
+        <div class="breadcrumbs" id="breadcrumbsBar"></div>
+        <input
+          type="text"
+          id="addressInput"
+          class="address-input mono hidden"
+          placeholder="พิมพ์เส้นทางโฟลเดอร์ เช่น C:\Users"
+          spellcheck="false"
+        />
+      </div>
+
+      <!-- Search Box -->
+      <div class="search-box">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+          <circle cx="11" cy="11" r="7"/>
+          <path d="m20 20-3.5-3.5"/>
+        </svg>
+        <input
+          type="text"
+          id="searchInput"
+          class="search-input"
+          placeholder="ค้นหาในโฟลเดอร์ (กด Enter ค้นหาเชิงลึก)"
+          spellcheck="false"
+        />
+        <button id="clearSearchBtn" class="clear-search-btn hidden" type="button" title="ล้างคำค้นหา">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <path d="M18 6 6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- 3. Windows 11 Command Bar -->
+    <div class="command-bar">
+      <div class="cmd-group">
+        <button class="cmd-btn primary-cmd" id="btnNewFolder" type="button" title="สร้างโฟลเดอร์ใหม่">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M12 8v8M8 12h8"/>
+          </svg>
+          <span>โฟลเดอร์ใหม่</span>
+        </button>
+        <button class="cmd-btn" id="btnNewFile" type="button" title="สร้างไฟล์ใหม่">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z"/>
+            <path d="M14 3v6h6M12 11v6M9 14h6"/>
+          </svg>
+          <span>ไฟล์ใหม่</span>
+        </button>
+      </div>
+
+      <div class="cmd-divider"></div>
+
+      <div class="cmd-group">
+        <button class="cmd-btn icon-only" id="btnCut" type="button" title="ตัด (Ctrl+X)" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <circle cx="6" cy="6" r="3"/>
+            <circle cx="6" cy="18" r="3"/>
+            <path d="M20 4 8.12 15.88M14.47 14.48 20 20M8.12 8.12 12 12"/>
+          </svg>
+        </button>
+        <button class="cmd-btn icon-only" id="btnCopy" type="button" title="คัดลอก (Ctrl+C)" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <rect x="9" y="9" width="11" height="11" rx="2"/>
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+          </svg>
+        </button>
+        <button class="cmd-btn icon-only" id="btnPaste" type="button" title="วาง (Ctrl+V)" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>
+            <rect x="8" y="2" width="8" height="4" rx="1"/>
+          </svg>
+        </button>
+        <button class="cmd-btn icon-only" id="btnRename" type="button" title="เปลี่ยนชื่อ (F2)" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
+          </svg>
+        </button>
+        <button class="cmd-btn icon-only danger-hover" id="btnDelete" type="button" title="ย้ายลงถังขยะ (Delete)" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6h14Z"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="cmd-divider"></div>
+
+      <div class="cmd-group">
+        <button class="cmd-btn" id="btnSortMenu" type="button" title="เรียงลำดับรายการ">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <path d="m3 16 4 4 4-4M7 20V4M21 8l-4-4-4 4m4-4v16"/>
+          </svg>
+          <span id="sortBtnLabel">เรียง: ชื่อ (A-Z)</span>
+          <svg class="chevron-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="m6 9 6 6 6-6"/>
+          </svg>
+        </button>
+
+        <button class="cmd-btn" id="btnViewMenu" type="button" title="ปรับมุมมองและไฟล์ซ่อน">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <rect x="3" y="4" width="7" height="7" rx="1"/>
+            <rect x="14" y="4" width="7" height="7" rx="1"/>
+            <rect x="3" y="13" width="7" height="7" rx="1"/>
+            <rect x="14" y="13" width="7" height="7" rx="1"/>
+          </svg>
+          <span id="viewModeLabel">มุมมอง</span>
+          <svg class="chevron-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="m6 9 6 6 6-6"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="cmd-divider"></div>
+
+      <!-- Built-in Rust Smart Tools -->
+      <div class="cmd-group">
+        <button class="cmd-btn" id="btnSmartOrganize" type="button" title="คัดแยกไฟล์ในโฟลเดอร์นี้เข้าหมวดหมู่อัตโนมัติ">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/>
+            <path d="M9 13h6"/>
+          </svg>
+          <span>จัดหมวดหมู่</span>
+        </button>
+        <button class="cmd-btn" id="btnFindDuplicates" type="button" title="สแกนหาไฟล์ซ้ำด้วย SHA-256 ในโฟลเดอร์นี้">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <rect x="8" y="8" width="12" height="12" rx="2"/>
+            <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>
+          </svg>
+          <span>หาไฟล์ซ้ำ</span>
+        </button>
+      </div>
+
+      <div class="cmd-right">
+        <button class="cmd-btn" id="btnOpenTerminal" type="button" title="เปิด Terminal ที่โฟลเดอร์นี้">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <polyline points="4 17 10 11 4 5"/>
+            <line x1="12" y1="19" x2="20" y2="19"/>
+          </svg>
+          <span>Terminal</span>
+        </button>
+        <button class="cmd-btn icon-only" id="btnSplit" type="button" title="Split view" aria-label="Split view">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/></svg>
+        </button>
+        <button class="cmd-btn icon-only" id="btnSettings" type="button" title="Settings" aria-label="Settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><path d="M10 3h4l.7 3 2 .9 2.7-1.4 2 3.5-2.1 2.3v2.4l2.1 2.3-2 3.5-2.7-1.4-2 .9-.7 3h-4l-.7-3-2-.9-2.7 1.4-2-3.5 2.1-2.3v-2.4L2.6 9l2-3.5L7.3 7l2-.9Z"/></svg>
+        </button>
+        <button class="cmd-btn active-pane-btn" id="btnToggleDetails" type="button" title="เปิด/ปิดแถบรายละเอียดด้านขวา">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <rect x="3" y="4" width="18" height="16" rx="2"/>
+            <line x1="15" y1="4" x2="15" y2="20"/>
+          </svg>
+          <span>รายละเอียด</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 4. Main Explorer 3-Pane Body -->
+    <div class="explorer-body" id="explorerBody">
+      <!-- Left Navigation Pane -->
+      <aside class="nav-pane">
+        <div class="side-section">
+          <button class="side-item" id="navHomeBtn" type="button">
+            <svg class="side-icon home-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+              <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1V10Z"/>
+            </svg>
+            <span>Home</span>
+          </button>
+        </div>
+
+        <div class="side-divider"></div>
+
+        <div class="side-heading">Quick access</div>
+        <div class="side-section" id="quickPlacesList"></div>
+
+        <div class="side-divider"></div>
+
+        <div class="side-heading">This PC</div>
+        <div class="side-section" id="drivesSidebarList"></div>
+      </aside>
+
+      <!-- Center Content Area -->
+      <main class="content-pane" id="contentPane">
+        <!-- HOME VIEW (This PC + Quick Access) -->
+        <div class="home-view hidden" id="homeView">
+          <section class="home-section">
+            <h2 class="home-heading">Quick access</h2>
+            <div class="quick-cards-grid" id="homeQuickGrid"></div>
+          </section>
+
+          <section class="home-section">
+            <h2 class="home-heading">Devices and drives</h2>
+            <div class="drives-cards-grid" id="homeDrivesGrid"></div>
+          </section>
+        </div>
+
+        <!-- FOLDER DETAILS TABLE VIEW -->
+        <div class="details-view" id="detailsView">
+          <table class="file-table">
+            <thead>
+              <tr>
+                <th class="col-name" data-sort="name">Name</th>
+                <th class="col-date" data-sort="date">Date modified</th>
+                <th class="col-type" data-sort="type">Type</th>
+                <th class="col-size" data-sort="size">Size</th>
+              </tr>
+            </thead>
+            <tbody id="fileTableBody"></tbody>
+          </table>
+        </div>
+
+        <!-- FOLDER GRID TILES VIEW -->
+        <div class="grid-view hidden" id="gridView"></div>
+      </main>
+
+      <aside id="splitPane" class="split-pane hidden" aria-label="Second folder">
+        <div class="split-toolbar">
+          <button class="cmd-btn icon-only" id="splitUp" title="Parent folder" aria-label="Parent folder" type="button">↑</button>
+          <input id="splitAddress" class="modal-input" aria-label="Second folder path" placeholder="Folder path" spellcheck="false">
+          <button class="cmd-btn" id="splitGo" type="button">Go</button>
+        </div>
+        <div class="split-toolbar">
+          <button class="cmd-btn" id="splitCopy" type="button" disabled>Copy</button>
+          <button class="cmd-btn" id="splitCut" type="button" disabled>Cut</button>
+          <button class="cmd-btn" id="splitPaste" type="button" disabled>Paste</button>
+          <button class="cmd-btn" id="splitRefresh" type="button">Refresh</button>
+        </div>
+        <div id="splitList" class="split-list" role="listbox" aria-label="Second folder files" tabindex="0"></div>
+        <div class="split-status" id="splitStatus"></div>
+      </aside>
+
+      <!-- Right Preview & Details Pane -->
+      <aside class="details-pane" id="detailsPane">
+        <div class="details-empty" id="detailsEmpty">
+          เลือกไฟล์หรือโฟลเดอร์เพื่อดูรายละเอียดและตัวอย่างเนื้อหา
+        </div>
+        <div class="details-content hidden" id="detailsContent">
+          <div class="preview-stage" id="previewStage"></div>
+          <div class="details-title" id="detName"></div>
+          <div class="details-kind" id="detKind"></div>
+
+          <div class="details-meta-list">
+            <div class="meta-row">
+              <span class="meta-key">ขนาด</span>
+              <span class="meta-val tabular" id="detSize">-</span>
+            </div>
+            <div class="meta-row">
+              <span class="meta-key">แก้ไขล่าสุด</span>
+              <span class="meta-val tabular" id="detModified">-</span>
+            </div>
+            <div class="meta-row">
+              <span class="meta-key">สร้างเมื่อ</span>
+              <span class="meta-val tabular" id="detCreated">-</span>
+            </div>
+            <div class="meta-row">
+              <span class="meta-key">ตำแหน่ง</span>
+              <span class="meta-val mono break-all" id="detPath">-</span>
+            </div>
+          </div>
+
+          <div class="details-actions">
+            <button class="cmd-btn full-btn" id="btnCopyPath" type="button">คัดลอกเส้นทางไฟล์</button>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- 5. Bottom Status Bar -->
+    <footer class="status-bar">
+      <div class="status-left tabular" id="statusCounts">0 items</div>
+      <div class="status-right tabular" id="statusSelection"></div>
+    </footer>
+  </div>
+
+  <!-- Custom Windows 11 Command Bar Flyout Menus -->
+  <div class="flyout-menu hidden" id="sortFlyout">
+    <button class="flyout-item active" data-sort-val="name-asc" type="button">
+      <span class="flyout-dot"></span>
+      <span>ชื่อ (A - Z)</span>
+    </button>
+    <button class="flyout-item" data-sort-val="name-desc" type="button">
+      <span class="flyout-dot"></span>
+      <span>ชื่อ (Z - A)</span>
+    </button>
+    <div class="ctx-sep"></div>
+    <button class="flyout-item" data-sort-val="date-desc" type="button">
+      <span class="flyout-dot"></span>
+      <span>วันที่แก้ไข (ใหม่สุด)</span>
+    </button>
+    <button class="flyout-item" data-sort-val="date-asc" type="button">
+      <span class="flyout-dot"></span>
+      <span>วันที่แก้ไข (เก่าสุด)</span>
+    </button>
+    <div class="ctx-sep"></div>
+    <button class="flyout-item" data-sort-val="size-desc" type="button">
+      <span class="flyout-dot"></span>
+      <span>ขนาด (ใหญ่สุด)</span>
+    </button>
+    <button class="flyout-item" data-sort-val="size-asc" type="button">
+      <span class="flyout-dot"></span>
+      <span>ขนาด (เล็กสุด)</span>
+    </button>
+    <div class="ctx-sep"></div>
+    <button class="flyout-item" data-sort-val="type-asc" type="button">
+      <span class="flyout-dot"></span>
+      <span>ชนิดไฟล์</span>
+    </button>
+  </div>
+
+  <div class="flyout-menu hidden" id="viewFlyout">
+    <button class="flyout-item active" data-view-val="details" type="button">
+      <span class="flyout-dot"></span>
+      <span>มุมมองตาราง (Details)</span>
+    </button>
+    <button class="flyout-item" data-view-val="grid" type="button">
+      <span class="flyout-dot"></span>
+      <span>มุมมองไอคอนกลาง (Grid)</span>
+    </button>
+    <button class="flyout-item" data-view-val="grid-xl" type="button">
+      <span class="flyout-dot"></span>
+      <span>มุมมองภาพย่อใหญ่ (Large Icons)</span>
+    </button>
+    <div class="ctx-sep"></div>
+    <button class="flyout-item" id="flyoutHiddenToggle" type="button">
+      <span class="flyout-check" id="flyoutHiddenCheck"></span>
+      <span>แสดงไฟล์ที่ซ่อนอยู่</span>
+    </button>
+  </div>
+
+  <!-- Custom Right-Click Context Menu -->
+  <div class="context-menu hidden" id="contextMenu">
+    <div id="ctxCreateGroup">
+      <button class="ctx-item ctx-create" id="ctxCreate" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="ctxCreateMenu">
+        <span class="ctx-plus" aria-hidden="true">+</span>สร้าง<span class="ctx-chevron" aria-hidden="true">›</span>
+      </button>
+      <div class="context-menu hidden" role="menu" aria-label="สร้าง" id="ctxCreateMenu">
+        <button class="ctx-item" role="menuitem" type="button" data-create="folder">โฟลเดอร์</button>
+        <button class="ctx-item" role="menuitem" type="button" data-create="shortcut">ทางลัด</button>
+        <button class="ctx-item" role="menuitem" type="button" data-create="bitmap">Bitmap image</button>
+        <button class="ctx-item" role="menuitem" type="button" data-create="mql5">MQL5 Source File</button>
+        <button class="ctx-item" role="menuitem" type="button" data-create="text">Text Document</button>
+        <button class="ctx-item" role="menuitem" type="button" data-create="zip">โฟลเดอร์ที่บีบอัด</button>
+      </div>
+    </div>
+    <div class="ctx-sep"></div>
+    <button class="ctx-item" data-action="open" type="button">เปิด (Open)</button>
+    <button class="ctx-item" data-action="open-tab" type="button" id="ctxOpenNewTab">เปิดในแท็บใหม่</button>
+    <button class="ctx-item hidden" data-action="pin-quick" type="button" id="ctxPinQuick">ปักหมุดไว้ที่แถบด่วน (Pin to Quick access)</button>
+    <button class="ctx-item hidden" data-action="unpin-quick" type="button" id="ctxUnpinQuick">ถอนหมุดจากแถบด่วน (Unpin)</button>
+    <div class="ctx-sep"></div>
+    <button class="ctx-item" data-action="cut" type="button">ตัด (Cut)</button>
+    <button class="ctx-item" data-action="copy" type="button">คัดลอก (Copy)</button>
+    <button class="ctx-item" data-action="paste" type="button" id="ctxPaste">วาง (Paste)</button>
+    <div class="ctx-sep"></div>
+    <button class="ctx-item" data-action="rename" type="button">เปลี่ยนชื่อ (Rename)</button>
+    <button class="ctx-item" data-action="copy-path" type="button">คัดลอกเส้นทาง (Copy as path)</button>
+    <button class="ctx-item" data-action="terminal" type="button">เปิดใน Terminal</button>
+    <div class="ctx-sep"></div>
+    <button class="ctx-item danger-text" data-action="delete" type="button">ย้ายลงถังขยะ (Delete)</button>
+  </div>
+
+  <!-- Quick Access Sidebar / Home Pin Context Menu -->
+  <div class="context-menu hidden" id="pinContextMenu">
+    <button class="ctx-item" data-pin-action="open" type="button">เปิดโฟลเดอร์</button>
+    <button class="ctx-item" data-pin-action="open-tab" type="button">เปิดในแท็บใหม่</button>
+    <div class="ctx-sep"></div>
+    <button class="ctx-item danger-text" data-pin-action="unpin" type="button">ถอนหมุดจากแถบด่วน</button>
+  </div>
+
+  <!-- Marquee Rubber-band Selection Box & Drag Ghost -->
+  <div class="marquee-box hidden" id="marqueeBox"></div>
+  <div class="drag-ghost hidden" id="dragGhost"></div>
+
+  <!-- Modal Dialog (Create / Rename / Smart Organize / Duplicates) -->
+  <div class="modal-backdrop hidden" id="modalBackdrop">
+    <div class="modal-card" id="modalCard">
+      <div class="modal-header">
+        <h3 class="modal-title" id="modalTitle">Dialog</h3>
+        <button class="icon-btn" id="modalCloseBtn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <path d="M18 6 6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-footer" id="modalFooter"></div>
+    </div>
+  </div>
+
+  <section id="transferPanel" class="transfer-panel hidden" aria-label="File transfer">
+    <div class="transfer-header"><strong id="transferTitle">Copying files</strong><button id="transferCancel" class="cmd-btn" type="button">Cancel</button></div>
+    <div id="transferName" class="transfer-name"></div>
+    <progress id="transferProgress" max="100" aria-label="Current transfer progress"></progress>
+    <div id="transferCounts" class="transfer-meta" role="status"></div>
+    <div id="transferBytes" class="transfer-meta"></div>
+  </section>
+
+  <!-- Toast Notification -->
+  <div id="toastBanner" class="toast hidden" role="status"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
