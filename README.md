@@ -14,9 +14,35 @@ A lightweight Windows file explorer built with Rust and Tauri 2.
 
 Flux Explorer เป็นแอปจัดการไฟล์บน Windows ที่เขียนด้วย Rust และ Tauri v2 ใช้เปิดหลายโฟลเดอร์พร้อมกัน จัดหมวดหมู่ไฟล์ใน Downloads หรือค้นหาสำเนาที่มีเนื้อหาเหมือนกันก่อนย้ายลงถังขยะได้
 
-## เปิดแอป
+## Download · ดาวน์โหลด
 
-ดับเบิลคลิก [run-app.bat](run-app.bat) ในโฟลเดอร์โปรเจกต์ สคริปต์จะเปิด `FluxExplorer.exe` รุ่น Release หากยังไม่มีไฟล์โปรแกรม สคริปต์จะเรียก `cargo tauri build --no-bundle --ci` ซึ่งต้องติดตั้งเครื่องมือพัฒนา Rust และ Tauri CLI ก่อน
+[![Download for Windows](https://img.shields.io/badge/Download-Windows%20x64-0078D4?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/Emper23/flux-explorer/releases/download/v0.8.0/FluxExplorer-0.8.0-x64-setup.exe)
+[![Standalone EXE](https://img.shields.io/badge/Standalone-EXE-333333?style=for-the-badge)](https://github.com/Emper23/flux-explorer/releases/download/v0.8.0/FluxExplorer.exe)
+
+**Current preview: v0.8.0 — Windows x64**
+
+| Download | Size | Usage |
+| --- | ---: | --- |
+| [Windows Installer (.exe)](https://github.com/Emper23/flux-explorer/releases/download/v0.8.0/FluxExplorer-0.8.0-x64-setup.exe) | 1.45 MiB | Install Flux Explorer |
+| [Standalone executable (.exe)](https://github.com/Emper23/flux-explorer/releases/download/v0.8.0/FluxExplorer.exe) | 4.10 MiB | Run directly without installation |
+| [Third-party notices](https://github.com/Emper23/flux-explorer/releases/download/v0.8.0/Third-party-notices.zip) | 798 KiB | Dependency licenses and notices |
+| [SHA-256 checksums](https://github.com/Emper23/flux-explorer/releases/download/v0.8.0/SHA256SUMS.txt) | — | Verify downloaded files |
+
+[All releases](https://github.com/Emper23/flux-explorer/releases) · [v0.8.0 release notes](https://github.com/Emper23/flux-explorer/releases/tag/v0.8.0) · [MIT license](LICENSE)
+
+### Quick start
+
+- Download the standalone EXE and open it, or download the installer to install the app.
+- Windows x64 and Microsoft Edge WebView2 Runtime are required.
+- No Rust, Node.js or build tools are required to use the prebuilt app.
+
+> This is an unsigned development pre-release, not a stable release. Windows may display a SmartScreen warning. Installer integrity has been checked, but installation, upgrade and uninstallation have not been tested in a clean VM. Back up important files before using file organization or duplicate removal.
+
+### วิธีเปิดใช้งาน
+
+ดาวน์โหลด Installer หรือ Standalone EXE จากตารางด้านบน แล้วเปิดไฟล์บน Windows x64 ได้โดยไม่ต้องคอมไพล์ซอร์ส ต้องมี Microsoft Edge WebView2 Runtime ตัวโปรแกรมยังไม่ได้ลงลายเซ็นดิจิทัล และเป็นรุ่นทดลอง
+
+สำหรับนักพัฒนา ดับเบิลคลิก [run-app.bat](run-app.bat) ในโฟลเดอร์โปรเจกต์ สคริปต์จะเปิดไฟล์ Release ที่มีอยู่ หรือเรียก Build หากยังไม่มีไฟล์โปรแกรม โดยต้องติดตั้ง Rust และ Tauri CLI ก่อน
 
 ## สร้างไฟล์จากเมนูคลิกขวา
 
